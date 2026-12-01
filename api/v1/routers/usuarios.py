@@ -1,6 +1,8 @@
+import os
 import uuid
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
+from firebase_admin import auth as fb_auth
 import jwt
 from schemas.usuario_schema import (
     EsqueciSenhaRequest,
@@ -22,6 +24,21 @@ from core.auth import get_current_user
 from core.permissoes import ADMIN, PARTICIPANTE, permissao
 
 router = APIRouter()
+
+
+def _sincronizar_usuario_auth_emulator(uid: str, email: str, senha: str, nome: str | None = None) -> None:
+    """Espelha criação/atualização no Auth Emulator quando FIREBASE_AUTH_EMULATOR_HOST estiver ativo."""
+    if not os.getenv("FIREBASE_AUTH_EMULATOR_HOST"):
+        return
+    try:
+        try:
+            user_record = fb_auth.get_user_by_email(email)
+            fb_auth.update_user(user_record.uid, password=senha, display_name=nome or user_record.display_name)
+        except fb_auth.UserNotFoundError:
+            fb_auth.create_user(uid=uid, email=email, password=senha, display_name=nome or "")
+    except Exception:
+        # Não interrompe o fluxo principal caso o emulador recuse ou já exista
+        pass
 
 
 @router.post(
@@ -49,6 +66,12 @@ def criar_usuario(usuario: UsuarioCriar):
         "tipo_perfil": PARTICIPANTE,  # cadastro público nunca cria admin/organizador
     }
     novo_doc = db.collection("usuarios").add(dados_usuario)
+    _sincronizar_usuario_auth_emulator(
+        uid=novo_doc[1].id,
+        email=email_normalizado,
+        senha=usuario.senha,
+        nome=dados_usuario["nome"],
+    )
     return {
         "id": novo_doc[1].id,
         "nome": dados_usuario["nome"],
@@ -273,5 +296,11 @@ def redefinir_senha(dados: RedefinirSenhaRequest):
         "senha": get_password_hash(dados.nova_senha),
         "reset_jti": "USADO",
     })
+    _sincronizar_usuario_auth_emulator(
+        uid=doc.id,
+        email=usuario_db.get("email", email),
+        senha=dados.nova_senha,
+        nome=usuario_db.get("nome"),
+    )
     return {"message": "Senha redefinida com sucesso! Você já pode fazer login."}
 

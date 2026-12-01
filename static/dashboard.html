@@ -526,6 +526,7 @@
   </footer>
 
   <!-- ==================== JAVASCRIPT PRINCIPAL ==================== -->
+  <script type="module" src="/static/firebase-init.js"></script>
   <script>
     // Validação de autenticação
     const token = localStorage.getItem('access_token');
@@ -1516,7 +1517,12 @@
     }
 
     // Logout
-    function handleLogout() {
+    async function handleLogout() {
+      try {
+        if (window.firebaseServices && window.firebaseServices.auth) {
+          await window.firebaseServices.signOut(window.firebaseServices.auth);
+        }
+      } catch (e) {}
       localStorage.removeItem('access_token');
       localStorage.removeItem('user_info');
       window.location.href = '/login';
