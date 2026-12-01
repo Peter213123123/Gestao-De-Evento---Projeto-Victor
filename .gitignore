@@ -8,6 +8,11 @@ __pycache__/
 *.pyc
 .pytest_cache/
 
+# Logs e ferramentas locais
+*-debug.log
+.agents/
+skills-lock.json
+
 # Ambientes virtuais
 venv/
 .venv/

@@ -318,6 +318,7 @@
 
   </div>
 
+  <script type="module" src="/static/firebase-init.js"></script>
   <script>
     // Inicialização
     document.addEventListener('DOMContentLoaded', () => {
@@ -492,6 +493,16 @@
         // Salvar token no localStorage
         localStorage.setItem('access_token', data.access_token);
 
+        // Em ambiente local/emulador, autentica também no Firebase Auth SDK
+        try {
+          const fb = window.firebaseReady ? await window.firebaseReady : window.firebaseServices;
+          if (fb && fb.auth) {
+            await fb.signInWithEmailAndPassword(fb.auth, email, password);
+          }
+        } catch (fbErr) {
+          console.warn('Aviso Firebase Auth SDK no login:', fbErr);
+        }
+
         showAlert('Login realizado com sucesso! Redirecionando...', 'success');
 
         // Buscar dados do usuário logado
@@ -560,6 +571,18 @@
 
         if (!response.ok) {
           throw new Error(data.message || data.detail || 'Falha ao criar conta.');
+        }
+
+        // Em ambiente local/emulador, garante criação no Firebase Auth SDK também pelo frontend
+        try {
+          const fb = window.firebaseReady ? await window.firebaseReady : window.firebaseServices;
+          if (fb && fb.auth) {
+            await fb.createUserWithEmailAndPassword(fb.auth, email, senha);
+          }
+        } catch (fbErr) {
+          if (fbErr?.code !== 'auth/email-already-in-use') {
+            console.warn('Aviso Firebase Auth SDK no registro:', fbErr);
+          }
         }
 
         // Sucesso no cadastro

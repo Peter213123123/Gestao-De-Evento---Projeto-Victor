@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apresentação Técnica — Gerenciador de Eventos Acadêmicos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1a2642;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --indigo: #6366f1;
+      --indigo-soft: rgba(99, 102, 241, 0.16);
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.16);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --rose: #f43f5e;
+      --rose-soft: rgba(244, 63, 94, 0.16);
+      --cyan: #06b6d4;
+      --cyan-soft: rgba(6, 182, 212, 0.16);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at top right, #1e1b4b 0%, var(--bg) 55%);
+      color: var(--text);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      user-select: none;
+    }
+
+    code, pre, .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Top bar */
+    .topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 52px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(11, 17, 32, 0.78);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      z-index: 30;
+      font-size: 13px;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    .dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--indigo), var(--emerald));
+      box-shadow: 0 0 12px rgba(99, 102, 241, 0.7);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-ui {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-ui:hover { background: var(--surface-2); border-color: rgba(99, 102, 241, 0.5); }
+    .btn-primary {
+      background: var(--indigo);
+      border-color: var(--indigo);
+    }
+    .btn-primary:hover { background: #4f46e5; }
+
+    .progress-bar {
+      position: fixed;
+      top: 52px; left: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--indigo), var(--emerald));
+      transition: width 0.25s ease;
+      z-index: 35;
+    }
+
+    /* Deck & Slides */
+    .deck {
+      width: 100vw;
+      height: 100vh;
+      padding: 68px 40px 56px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 1180px;
+      height: 100%;
+      max-height: 710px;
+      background: rgba(19, 28, 49, 0.86);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px 36px;
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.45);
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .slide.active {
+      display: flex;
+      animation: fadeIn 0.22s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .slide::before {
+      content: "";
+      position: absolute;
+      top: -120px; right: -120px;
+      width: 280px; height: 280px;
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.18), transparent 70%);
+      pointer-events: none;
+    }
+
+    .slide-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: var(--indigo-soft);
+      color: #a5b4fc;
+      border: 1px solid rgba(99, 102, 241, 0.35);
+    }
+
+    .tag.emerald { background: var(--emerald-soft); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.35); }
+    .tag.amber { background: var(--amber-soft); color: #fcd34d; border-color: rgba(245, 158, 11, 0.35); }
+    .tag.cyan { background: var(--cyan-soft); color: #67e8f9; border-color: rgba(6, 182, 212, 0.35); }
+    .tag.rose { background: var(--rose-soft); color: #fda4af; border-color: rgba(244, 63, 94, 0.35); }
+
+    h1 { font-size: 40px; font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; }
+    h2 { font-size: 27px; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
+    h3 { font-size: 15px; font-weight: 700; margin-bottom: 8px; color: #e2e8f0; }
+    p, li { font-size: 14px; line-height: 1.55; color: #cbd5e1; }
+
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 12px;
+      overflow: hidden;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+
+    .card {
+      background: rgba(15, 23, 42, 0.68);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+
+    .card.accent-indigo { border-left: 3px solid var(--indigo); }
+    .card.accent-emerald { border-left: 3px solid var(--emerald); }
+    .card.accent-amber { border-left: 3px solid var(--amber); }
+    .card.accent-cyan { border-left: 3px solid var(--cyan); }
+    .card.accent-rose { border-left: 3px solid var(--rose); }
+
+    ul.clean { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+    ul.clean li { position: relative; padding-left: 16px; font-size: 13.5px; }
+    ul.clean li::before {
+      content: "▸";
+      position: absolute;
+      left: 0;
+      color: #818cf8;
+      font-weight: 700;
+    }
+
+    pre.codebox {
+      background: #090e1a;
+      border: 1px solid rgba(99, 102, 241, 0.25);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 11px;
+      line-height: 1.42;
+      color: #e2e8f0;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    th, td {
+      padding: 5px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    th {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      background: rgba(15, 23, 42, 0.7);
+    }
+
+    .kpi {
+      text-align: center;
+      padding: 14px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .kpi .num {
+      font-size: 30px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #a5b4fc, #34d399);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .kpi .label { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+
+    .flow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .flow-step {
+      flex: 1;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .flow-arrow { color: var(--indigo); font-size: 18px; font-weight: 800; }
+
+    .slide-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 12px; left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(19, 28, 49, 0.92);
+      border: 1px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 999px;
+      z-index: 30;
+      font-size: 12px;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: 'JetBrains Mono', monospace;
+      background: rgba(99, 102, 241, 0.18);
+      color: #c7d2fe;
+    }
+    .pill.ok { background: var(--emerald-soft); color: #6ee7b7; }
+    .pill.err { background: var(--rose-soft); color: #fda4af; }
+    .pill.warn { background: var(--amber-soft); color: #fcd34d; }
+
+    /* Print / PDF export */
+    @media print {
+      body { background: #0b1120 !important; overflow: visible; height: auto; width: auto; }
+      .topbar, .bottom-nav, .progress-bar { display: none !important; }
+      .deck { display: block; padding: 0; height: auto; }
+      .slide {
+        display: flex !important;
+        page-break-after: always;
+        break-after: page;
+        max-width: none;
+        max-height: none;
+        width: 100%;
+        height: 100vh;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      @page { size: 13.33in 7.5in; margin: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="dot"></span>
+      <span>Gerenciador de Eventos Acadêmicos &bull; Defesa Técnica</span>
+    </div>
+    <div class="topbar-right">
+      <span id="slide-counter" class="mono" style="color:#94a3b8;">1 / 12</span>
+      <button class="btn-ui" onclick="window.print()">Exportar PDF</button>
+      <button class="btn-ui btn-primary" onclick="toggleFullscreen()">Tela Cheia</button>
+    </div>
+  </header>
+
+  <div id="progress" class="progress-bar" style="width: 8.33%;"></div>
+
+  <main class="deck">
+    <!-- ==================== SLIDE 1 ==================== -->
+    <section class="slide active">
+      <div class="slide-header">
+        <span class="tag">Entrega 3 &bull; Apresentação e Defesa Técnica</span>
+        <span class="pill ok">Versão v2.0.0 &bull; OpenAPI 3.1</span>
+      </div>
+      <div class="slide-body" style="justify-content: center; gap: 22px;">
+        <div>
+          <h1 style="margin-bottom: 12px;">Gerenciador de Eventos Acadêmicos</h1>
+          <p style="font-size: 17px; color: #94a3b8; max-width: 820px;">
+            API REST em <strong>FastAPI</strong> com persistência em <strong>Cloud Firestore</strong>, autenticação <strong>JWT + bcrypt</strong>, matriz de permissões <strong>RBAC</strong>, emissão automática de certificados em <strong>PDF/JPG</strong> via SMTP e painel web integrado.
+          </p>
+        </div>
+
+        <div class="grid-4">
+          <div class="kpi"><div class="num">4</div><div class="label">CRUDs Completos</div></div>
+          <div class="kpi"><div class="num">16</div><div class="label">Rotas OpenAPI</div></div>
+          <div class="kpi"><div class="num">85/85</div><div class="label">Testes Aprovados</div></div>
+          <div class="kpi"><div class="num">10</div><div class="label">Regras de Negócio</div></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card accent-indigo">
+            <h3>Equipe</h3>
+            <p style="font-size: 12.5px; line-height: 1.6;">
+              Aslley Emanuel Da Costa Mariano &bull; Caio Victor Barbosa Monteiro &bull; Edson Rodrigues Cardoso Dos Santos &bull; Fábio Luis Damasceno da Silva &bull; João Paulo Romão Sampaio de Melo &bull; Pedro Felipe Santiago Neto &bull; Sandrielly Maria Farias da Silva Alves Bezerra
+            </p>
+          </div>
+          <div class="card accent-emerald">
+            <h3>Repositório e Publicação</h3>
+            <ul class="clean">
+              <li><strong>GitHub:</strong> <span class="mono" style="font-size:11.5px;">Peter213123123/Gestao-De-Evento---Projeto-Victor</span></li>
+              <li><strong>Branches / Tag:</strong> <span class="pill">main</span> <span class="pill">RDFN-SenhaV3.1.0</span> <span class="pill ok">v2.0.0</span></li>
+              <li><strong>Produção HTTPS:</strong> <span class="mono" style="font-size:11.5px;">[INSERIR_URL_RENDER_AQUI]/docs</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Use as setas ← → do teclado para navegar</span>
+        <span>Slide 1 / 12</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 2 ==================== -->
+    <section class="slide">
+      <div class="slide-header">
+        <span class="tag">01 &bull; Contexto e Escopo</span>
+        <span class="pill">Problema &rarr; Solução</span>
+      </div>
+      <div class="slide-body">
+        <h2>Por que construímos o sistema?</h2>
+        <div class="grid-2">
+          <div class="card accent-rose">
+            <h3>Cenário Anterior (Problema)</h3>
+            <ul class="clean">
+              <li>Gestão manual e descentralizada em planilhas e formulários soltos.</li>
+              <li>Inscrições duplicadas do mesmo aluno no mesmo evento.</li>
+              <li>Ausência de trava de capacidade máxima por atividade.</li>
+              <li>Controle de presença e emissão de certificados lentos e manuais.</li>
+              <li>Falta de rastreabilidade de acessos, perfis e permissões.</li>
+            </ul>
+          </div>
+          <div class="card accent-emerald">
+            <h3>Solução Entregue (API + Painel)</h3>
+            <ul class="clean">
+              <li><strong>4 CRUDs reais</strong> persistidos no Cloud Firestore (<span class="mono">usuarios</span>, <span class="mono">eventos</span>, <span class="mono">inscricoes</span>, <span class="mono">certificados</span>).</li>
+              <li>Autenticação JWT com expiração + senhas com hash <span class="mono">bcrypt</span>.</li>
+              <li>Controle de acesso RBAC (<span class="mono">admin</span>, <span class="mono">organizador</span>, <span class="mono">participante</span>).</li>
+              <li>Check-in que gera e envia o certificado personalizado por e-mail.</li>
+              <li>Swagger interativo (<span class="mono">/docs</span>) e painel web (<span class="mono">/login</span>, <span class="mono">/dashboard</span>).</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Gerenciador de Eventos Acadêmicos</span>
+        <span>Slide 2 / 12</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 3 ==================== -->
+    <section class="slide">
+      <div class="slide-header">
+        <span class="tag cyan">02 &bull; Arquitetura e Stack</span>
+        <span class="pill">Separação em Camadas</span>
+      </div>
+      <div class="slide-body">
+        <h2>Arquitetura da Aplicação e Stack Tecnológica</h2>
+        <div class="flow">
+          <div class="flow-step"><strong>Cliente / Swagger</strong><br><span style="font-size:11.5px;color:#94a3b8;">/docs &bull; /login &bull; /dashboard</span></div>
+          <div class="flow-arrow">&rarr;</div>
+          <div class="flow-step"><strong>main.py + api.py</strong><br><span style="font-size:11.5px;color:#94a3b8;">CORS, Exceptions, Routers</span></div>
+          <div class="flow-arrow">&rarr;</div>
+          <div class="flow-step"><strong>core/ (Segurança)</strong><br><span style="font-size:11.5px;color:#94a3b8;">JWT, RBAC, Bcrypt, SMTP</span></div>
+          <div class="flow-arrow">&rarr;</div>
+          <div class="flow-step"><strong>schemas/</strong><br><span style="font-size:11.5px;color:#94a3b8;">Validação Pydantic</span></div>
+          <div class="flow-arrow">&rarr;</div>
+          <div class="flow-step"><strong>Cloud Firestore</strong><br><span style="font-size:11.5px;color:#94a3b8;">Persistência em Nuvem</span></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Estrutura Real de Diretórios</h3>
+            <pre class="codebox">├── main.py                  # FastAPI, OpenAPI 3.1, handlers e static
+├── api/v1/routers/
+│   ├── usuarios.py          # Cadastro, login JWT, /me, perfis e reset
+│   ├── eventos.py           # CRUD de eventos acadêmicos
+│   ├── inscricoes.py        # Inscrição, cancelamento e check-in
+│   ├── certificados.py      # Emissão, reenvio SMTP e exclusão
+│   └── emails.py            # Auditoria SMTP (admingest@gmail.com)
+├── core/
+│   ├── auth.py / security.py / permissoes.py
+│   ├── database.py / exceptions.py / email_service.py / config.py
+├── schemas/                 # Contratos Pydantic (entrada/saída)
+├── static/                  # login.html, dashboard.html, firebase-init.js
+└── tests/                   # 85 testes (Pytest + FakeFirestore)</pre>
+          </div>
+          <div class="card">
+            <h3>Tecnologias Utilizadas</h3>
+            <table>
+              <thead><tr><th>Camada</th><th>Tecnologia</th></tr></thead>
+              <tbody>
+                <tr><td>API & Servidor</td><td><strong>Python 3 + FastAPI + Uvicorn</strong></td></tr>
+                <tr><td>Banco em Nuvem</td><td><strong>Google Cloud Firestore</strong> (<span class="mono">firebase-admin</span>)</td></tr>
+                <tr><td>Autenticação & Hash</td><td><strong>PyJWT</strong> (HS256) + <strong>Passlib / Bcrypt 4.0.1</strong></td></tr>
+                <tr><td>Validação</td><td><strong>Pydantic v2</strong> + <span class="mono">pydantic-settings</span></td></tr>
+                <tr><td>Certificados & E-mail</td><td><strong>Pillow</strong> (PDF/JPG) + <strong>smtplib</strong> (<span class="mono">BackgroundTasks</span>)</td></tr>
+                <tr><td>Testes & Deploy</td><td><strong>Pytest + HTTPX</strong> &bull; <strong>Docker / Render</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Arquitetura modular desacoplada</span>
+        <span>Slide 3 / 12</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 4 ==================== -->
+    <section class="slide">
+      <div class="slide-header">
+        <span class="tag amber">03 &bull; Evolução do Projeto</span>
+        <span class="pill">1ª Unidade &rarr; Entrega Final</span>
+      </div>
+      <div class="slide-body">
+        <h2>Relatório Resumido da Evolução entre Unidades</h2>
+        <div class="card">
+          <table>
+            <thead>
+              <tr>
+                <th>Aspecto</th>
+                <th>1ª Unidade (Protótipo Inicial)</th>
+                <th>Entrega Final (Produção v2.0.0)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Persistência</strong></td>
+                <td>Planejamento inicial em SQLite / SQLAlchemy / Alembic</td>
+                <td><strong>Cloud Firestore</strong> real em nuvem + suporte automático a Emuladores locais</td>
+              </tr>
+              <tr>
+                <td><strong>Autenticação</strong></td>
+                <td>Esboço de rotas de usuário</td>
+                <td><strong>JWT (`HS256`) com expiração</strong>, hash <span class="mono">bcrypt</span>, normalização de e-mail e reset de senha único</td>
+              </tr>
+              <tr>
+                <td><strong>Autorização</strong></td>
+                <td>Matriz definida apenas na documentação</td>
+                <td><strong>Matriz RBAC implementada</strong> em <span class="mono">core/permissoes.py</span> aplicada a todos os endpoints</td>
+              </tr>
+              <tr>
+                <td><strong>Certificados</strong></td>
+                <td>Previsto apenas como escopo futuro (Regra 10)</td>
+                <td><strong>CRUD completo</strong> + emissão automática no check-in + geração PDF/JPG com <span class="mono">Pillow</span></td>
+              </tr>
+              <tr>
+                <td><strong>Comunicação</strong></td>
+                <td>Sem notificações</td>
+                <td><strong>SMTP assíncrono</strong> (inscrição, certificado, reenvio, reset de senha) + log em <span class="mono">emails_enviados</span></td>
+              </tr>
+              <tr>
+                <td><strong>Qualidade & Testes</strong></td>
+                <td>Testes manuais via Swagger local</td>
+                <td><strong>85 testes automatizados</strong> (<span class="mono">Pytest + FakeFirestore</span>), padronização de erros e deploy Render HTTPS</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Evolução documentada no README.md e evidencias_entrega_3.md</span>
+        <span>Slide 4 / 12</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 5 ==================== -->
+    <section class="slide">
+      <div class="slide-header">
+        <span class="tag emerald">04 &bull; Dados e Regras de Negócio</span>
+        <span class="pill ok">Relacionamentos Preservados</span>
+      </div>
+      <div class="slide-body">
+        <h2>Modelo de Dados e 10 Regras de Negócio</h2>
+        <div class="grid-2">
+          <div class="card accent-indigo">
+            <h3>Entidades e Relacionamentos (Firestore)</h3>
+            <pre class="codebox">usuarios (1) ────── (N) inscricoes (N) ────── (1) eventos
+   │                                                  │
+   └────────────── (N) certificados (N) ──────────────┘
+
+• usuarios:       nome, email (único), senha (bcrypt), tipo_perfil, reset_jti
+• eventos:        titulo, descricao, data_evento, capacidade, status
+• inscricoes:     id_usuario, id_evento, status (confirmada/cancelada/presente)
+• certificados:   id_usuario, id_evento, carga_horaria, codigo_validacao, emitido_em
+• emails_enviados: destinatario, assunto, tipo, status, erro, enviado_em</pre>
+          </div>
+          <div class="card accent-emerald">
+            <h3>Regras de Negócio Implementadas</h3>
+            <ul class="clean">
+              <li><strong>R1 & R2:</strong> Bloqueia inscrição duplicada e evento lotado (<span class="pill err">400</span>).</li>
+              <li><strong>R3:</strong> Impede evento com data no passado e capacidade <span class="mono">&le; 0</span> (<span class="pill err">400</span>).</li>
+              <li><strong>R4 & R8:</strong> E-mail único normalizado; senha sempre com hash <span class="mono">bcrypt</span>.</li>
+              <li><strong>R5:</strong> Participante só cancela/exclui a própria inscrição (<span class="pill err">403</span>).</li>
+              <li><strong>R6 & R7:</strong> Só Admin/Organizador criam eventos; não exclui evento com inscritos ativos (<span class="pill err">400</span>).</li>
+              <li><strong>R9 & R10:</strong> Inscrição só em evento <span class="mono">ativo</span>; certificado exige status <span class="mono">presente</span> e bloqueia duplicidade.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Validação em duas camadas: Schemas Pydantic + Regras nos Routers</span>
+        <span>Slide 5 / 12</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 6 ==================== -->
+    <section class="slide">
+      <div class="slide-header">
+        <span class="tag rose">05 &bull; Segurança e JWT</span>
+        <span class="pill err">401 Unauthorized</span>
+      </div>
+      <div class="slide-body">
+        <h2>Autenticação JWT, Senhas Seguras e Recuperação de Senha</h2>
+        <div class="grid-2">
+          <div class="card accent-indigo">
+            <h3>Sessão JWT + Hashing (<span class="mono">core/security.py</span>)</h3>
+            <ul class="clean">
+              <li><strong>Hashing:</strong> <span class="mono">CryptContext(schemes=["bcrypt"])</span>; senha nunca é retornada em <span class="mono">UsuarioResponse</span>.</li>
+              <li><strong>Normalização:</strong> <span class="mono">email.strip().lower()</span> evita duplicidade por caixa alta/baixa.</li>
+              <li><strong>Token de Sessão:</strong> payload com <span class="mono">sub</span>, <span class="mono">usuario_id</span>, <span class="mono">tipo_perfil</span> e claim <span class="mono">exp</span> (30 min).</li>
+              <li><strong>Validação (<span class="mono">core/auth.py</span>):</strong> captura <span class="mono">jwt.PyJWTError</span> e retorna <span class="pill err">401</span> para token ausente, expirado ou adulterado.</li>
+            </ul>
+          </div>
+          <div class="card accent-cyan">
+            <h3>Recuperação de Senha Blindada</h3>
+            <ul class="clean">
+              <li><span class="mono">POST /usuarios/esqueci-senha</span>: sempre retorna <span class="pill ok">200</span> (não revela se o e-mail existe).</li>
+              <li>Gera JWT exclusivo com <span class="mono">purpose="password_reset"</span>, expiração de <strong>15 min</strong> e <span class="mono">jti</span> único salvo em <span class="mono">reset_jti</span>.</li>
+              <li><strong>Isolamento de Tokens:</strong> token de reset não autentica rotas (<span class="pill err">401</span>); token de login não redefine senha (<span class="pill err">400</span>).</li>
+              <li>Após redefinir, grava <span class="mono">reset_jti = "USADO"</span>, impedindo reuso do link.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Coberto por 15 testes automatizados em tests/test_auth.py</span>
+        <span>Slide 6 / 12</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 7 ==================== -->
+    <section class="slide">
+      <div class="slide-header">
+        <span class="tag">06 &bull; Matriz de Permissões (RBAC)</span>
+        <span class="pill err">403 Forbidden</span>
+      </div>
+      <div class="slide-body">
+        <h2>Implementação Integral da Matriz em <span class="mono">core/permissoes.py</span></h2>
+        <div class="grid-2" style="align-items: start;">
+          <div class="card">
+            <table>
+              <thead>
+                <tr><th>Endpoint / Ação</th><th>Admin</th><th>Org.</th><th>Part.</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Cadastro público (<span class="mono">POST /usuarios/</span>)</td><td colspan="3">Público &rarr; sempre cria <strong>participante</strong></td></tr>
+                <tr><td>Listar / Editar perfil / Excluir usuários</td><td>✅</td><td>❌</td><td>❌</td></tr>
+                <tr><td>Listar eventos / certificados</td><td>✅</td><td>✅</td><td>✅</td></tr>
+                <tr><td>Criar e editar eventos</td><td>✅</td><td>✅</td><td>❌</td></tr>
+                <tr><td>Excluir eventos</td><td>✅</td><td>❌</td><td>❌</td></tr>
+                <tr><td>Inscrever-se / Cancelar (própria)</td><td>❌</td><td>❌</td><td>✅</td></tr>
+                <tr><td>Listar inscritos / Check-in (<span class="mono">presente</span>)</td><td>✅</td><td>✅</td><td>❌</td></tr>
+                <tr><td>Emitir / Reenviar / Excluir certificado</td><td>✅</td><td>✅</td><td>❌</td></tr>
+                <tr><td>Histórico SMTP (<span class="mono">GET /emails/</span>)</td><td>✅*</td><td>❌</td><td>❌</td></tr>
+              </tbody>
+            </table>
+            <p style="font-size:11px; color:#94a3b8; margin-top:6px;">* Apenas o administrador principal <span class="mono">admingest@gmail.com</span>.</p>
+          </div>
+          <div class="card">
+            <h3>Declarativo nas Rotas</h3>
+            <pre class="codebox">MATRIZ = {
+  "criar_editar_eventos": (ADMIN, ORGANIZADOR),
+  "excluir_eventos":      (ADMIN,),
+  "listar_eventos":       PERFIS_VALIDOS,
+  "inscrever_se":         (PARTICIPANTE,),
+  "listar_inscritos":     (ADMIN, ORGANIZADOR),
+  "gerenciar_usuarios":   (ADMIN,),
+  "registrar_presenca":   (ADMIN, ORGANIZADOR),
+  "emitir_certificados":  (ADMIN, ORGANIZADOR),
+}
+
+@router.delete("/{evento_id}")
+def excluir_evento(
+    evento_id: str,
+    usuario: dict = Depends(permissao("excluir_eventos")),
+): ...</pre>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Alterar qualquer permissão exige editar apenas o dicionário MATRIZ</span>
+        <span>Slide 7 / 12</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 8 ==================== -->
+    <section class="slide">
+      <div class="slide-header">
+        <span class="tag cyan">07 &bull; Melhorias de Arquitetura</span>
+        <span class="pill ok">Qualidade de Código</span>
+      </div>
+      <div class="slide-body">
+        <h2>4 Melhorias Estruturais Aplicadas ao Código</h2>
+        <div class="grid-2">
+          <div class="card accent-indigo">
+            <h3>1. RBAC Centralizado (<span class="mono">core/permissoes.py</span>)</h3>
+            <p>Eliminou verificações duplicadas de <span class="mono">tipo_perfil</span> nos routers. Toda regra de acesso é auditável em um único ponto e injetada via <span class="mono">Depends(permissao(...))</span>.</p>
+          </div>
+          <div class="card accent-rose">
+            <h3>2. Envelope Global de Erros (<span class="mono">core/exceptions.py</span>)</h3>
+            <p>Handlers registrados em <span class="mono">main.py</span> para <span class="mono">HTTPException</span>, <span class="mono">RequestValidationError</span> e <span class="mono">Exception</span> retornando sempre <span class="mono">{"success": false, "error", "message"}</span>.</p>
+          </div>
+          <div class="card accent-emerald">
+            <h3>3. Credenciais Flexíveis + Emulador (<span class="mono">core/database.py</span>)</h3>
+            <p>Aceita <span class="mono">FIREBASE_CREDENTIALS_JSON</span>, <span class="mono">BASE64</span> ou arquivo local, e conecta automaticamente nos emuladores locais (<span class="mono">9099/8080</span>) fora de produção.</p>
+          </div>
+          <div class="card accent-amber">
+            <h3>4. Front-end Seguro e Resiliente (<span class="mono">static/</span>)</h3>
+            <p>Tratamento de respostas <span class="mono">204 No Content</span>, leitura de <span class="mono">data.message</span>, modais com <span class="mono">fecharModalENotificar</span> (<span class="mono">z-[100]</span>) e sanitização <span class="mono">escapeHtml()</span> contra XSS.</p>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Código limpo, tipado e aderente às boas práticas FastAPI</span>
+        <span>Slide 8 / 12</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 9 ==================== -->
+    <section class="slide">
+      <div class="slide-header">
+        <span class="tag emerald">08 &bull; Automação SMTP & Certificados</span>
+        <span class="pill">Pillow + BackgroundTasks</span>
+      </div>
+      <div class="slide-body">
+        <h2>Emissão Automática de Certificados e Envio SMTP</h2>
+        <div class="flow">
+          <div class="flow-step"><strong>1. Check-in</strong><br><span style="font-size:11.5px;color:#94a3b8;">PUT /inscricoes/{id}<br><span class="mono">status = "presente"</span></span></div>
+          <div class="flow-arrow">&rarr;</div>
+          <div class="flow-step"><strong>2. Emissão Auto</strong><br><span style="font-size:11.5px;color:#94a3b8;">Grava em <span class="mono">certificados</span><br>código único 8 chars</span></div>
+          <div class="flow-arrow">&rarr;</div>
+          <div class="flow-step"><strong>3. Pillow (PDF/JPG)</strong><br><span style="font-size:11.5px;color:#94a3b8;">Nome centralizado<br>em <span class="mono">certificado_modelo.jpg</span></span></div>
+          <div class="flow-arrow">&rarr;</div>
+          <div class="flow-step"><strong>4. Envio SMTP</strong><br><span style="font-size:11.5px;color:#94a3b8;"><span class="mono">BackgroundTasks</span><br>Multipart + anexos</span></div>
+          <div class="flow-arrow">&rarr;</div>
+          <div class="flow-step"><strong>5. Auditoria</strong><br><span style="font-size:11.5px;color:#94a3b8;">Salva log em<br><span class="mono">emails_enviados</span></span></div>
+        </div>
+        <div class="grid-2">
+          <div class="card accent-cyan">
+            <h3>Boas Práticas Antispam e Reenvio</h3>
+            <ul class="clean">
+              <li>E-mails <span class="mono">multipart/alternative</span> (texto puro + HTML) com <span class="mono">Message-ID</span>, <span class="mono">Date</span> e <span class="mono">Reply-To</span>.</li>
+              <li>Botão <strong>Reenviar E-mail</strong> no painel (<span class="mono">POST /certificados/{id}/reenviar</span>).</li>
+              <li>Aba <strong>Histórico SMTP</strong> no painel visível somente para <span class="mono">admingest@gmail.com</span>.</li>
+            </ul>
+          </div>
+          <div class="card accent-indigo">
+            <h3>Firebase Local Emulator Suite</h3>
+            <ul class="clean">
+              <li>Backend detecta portas locais <span class="mono">8080</span> (Firestore) e <span class="mono">9099</span> (Auth) e espelha usuários via <span class="mono">firebase_admin.auth</span>.</li>
+              <li>Frontend (<span class="mono">static/firebase-init.js</span>) usa <span class="mono">connectAuthEmulator</span> e <span class="mono">connectFirestoreEmulator</span> apenas em <span class="mono">localhost/127.0.0.1</span>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Validado ponta a ponta no Chrome com Auth Emulator e Firestore Emulator</span>
+        <span>Slide 9 / 12</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 10 ==================== -->
+    <section class="slide">
+      <div class="slide-header">
+        <span class="tag emerald">09 &bull; Swagger e Testes Automatizados</span>
+        <span class="pill ok">85 / 85 PASSED</span>
+      </div>
+      <div class="slide-body">
+        <h2>OpenAPI 3.1 (16 Rotas) e Suíte de 85 Testes Automatizados</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Documentação Swagger (<span class="mono">/docs</span>)</h3>
+            <ul class="clean">
+              <li>Título: <strong>API de Gestão de Eventos Acadêmicos</strong> (<span class="mono">v2.0.0</span>).</li>
+              <li>6 Tags organizadas: <span class="mono">Usuários</span>, <span class="mono">Eventos</span>, <span class="mono">Inscrições</span>, <span class="mono">Certificados</span>, <span class="mono">E-mails</span> e <span class="mono">Infraestrutura</span>.</li>
+              <li>Autenticação integrada via botão <strong>Authorize</strong> (<span class="mono">OAuth2PasswordBearer</span>).</li>
+              <li>Todos os endpoints com <span class="mono">summary</span>, <span class="mono">description</span> e status codes documentados.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Cobertura Pytest (<span class="mono">FakeFirestore</span> em memória)</h3>
+            <table>
+              <thead><tr><th>Arquivo</th><th>Qtd</th><th>Principais Cenários</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">test_auth.py</td><td><strong>15</strong></td><td>JWT válido/expirado/adulterado, <span class="mono">401/403</span>, reset de senha</td></tr>
+                <tr><td class="mono">test_eventos.py</td><td><strong>16</strong></td><td>CRUD, data passada, capacidade, status, bloqueio c/ inscritos</td></tr>
+                <tr><td class="mono">test_inscricoes.py</td><td><strong>22</strong></td><td>Lotação, duplicidade, dono, check-in e certificado auto</td></tr>
+                <tr><td class="mono">test_certificados.py</td><td><strong>12</strong></td><td>Presença obrigatória, PDF/JPG Pillow, reenvio SMTP mockado</td></tr>
+                <tr><td class="mono">test_usuarios.py</td><td><strong>15</strong></td><td>Cadastro <span class="mono">participante</span>, hash bcrypt, e-mail único, perfis</td></tr>
+                <tr><td class="mono">test_emails.py</td><td><strong>5</strong></td><td>Histórico exclusivo <span class="mono">admingest@gmail.com</span>, status envio</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Requisito mínimo: 20 testes &bull; Entregue: 85 testes (425% da meta)</span>
+        <span>Slide 10 / 12</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 11 ==================== -->
+    <section class="slide">
+      <div class="slide-header">
+        <span class="tag amber">10 &bull; Decisões e Dificuldades</span>
+        <span class="pill">Engenharia na Prática</span>
+      </div>
+      <div class="slide-body">
+        <h2>Principais Decisões Técnicas e Dificuldades Enfrentadas</h2>
+        <div class="grid-2">
+          <div class="card accent-indigo">
+            <h3>Principais Decisões Técnicas</h3>
+            <ul class="clean">
+              <li><strong>Cloud Firestore no lugar de SQLite:</strong> garante persistência real em produção mesmo em containers gratuitos com disco efêmero.</li>
+              <li><strong>Cadastro público fechado em <span class="mono">participante</span>:</strong> previne escalonamento de privilégio; promoção feita apenas pelo Admin autenticado.</li>
+              <li><strong>SMTP com <span class="mono">BackgroundTasks</span> + <span class="mono">Pillow</span>:</strong> dispensa o plano pago Blaze do Firebase para envio de e-mails e gera o certificado na própria API.</li>
+              <li><strong><span class="mono">FakeFirestore</span> nos testes:</strong> permite rodar os 85 testes rapidamente sem depender de rede ou alterar dados reais.</li>
+            </ul>
+          </div>
+          <div class="card accent-rose">
+            <h3>Dificuldades Enfrentadas e Soluções</h3>
+            <ul class="clean">
+              <li><strong>Conflito <span class="mono">passlib</span> + <span class="mono">bcrypt</span>:</strong> versões recentes do <span class="mono">bcrypt</span> quebravam a leitura de atributo; resolvido fixando <span class="mono">bcrypt==4.0.1</span>.</li>
+              <li><strong>Credenciais Firebase no Render:</strong> arquivo <span class="mono">firebase.json</span> não vai para o Git; resolvido lendo JSON/Base64 via env var e tratando <span class="mono">\n</span> na chave privada.</li>
+              <li><strong>Emissão automática x schema:</strong> certificados automáticos no check-in precisaram incluir <span class="mono">carga_horaria</span> para validar no <span class="mono">CertificadoResponse</span>.</li>
+              <li><strong>UX de erros no painel:</strong> alinhado front-end ao envelope <span class="mono">data.message</span>, <span class="mono">204 No Content</span> e toasts em <span class="mono">z-[100]</span> acima dos modais.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Transparência técnica para a defesa do projeto</span>
+        <span>Slide 11 / 12</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 12 ==================== -->
+    <section class="slide">
+      <div class="slide-header">
+        <span class="tag emerald">11 &bull; Demonstração e Entrega Final</span>
+        <span class="pill ok">Pronto para Produção</span>
+      </div>
+      <div class="slide-body">
+        <h2>Demonstração Ao Vivo e Evidências de Entrega</h2>
+        <div class="grid-2">
+          <div class="card accent-emerald">
+            <h3>Roteiro Rápido da Demonstração</h3>
+            <ul class="clean">
+              <li><strong>1. Swagger (<span class="mono">/docs</span>):</strong> testar <span class="mono">GET /health</span> e mostrar as 16 rotas.</li>
+              <li><strong>2. Participante:</strong> logar no painel, tentar criar evento (<span class="pill err">403</span>), se inscrever (<span class="pill ok">201</span>) e tentar duplicar (<span class="pill err">400</span>).</li>
+              <li><strong>3. Admin (<span class="mono">admingest@gmail.com</span>):</strong> marcar presença (<span class="mono">presente</span>) &rarr; certificado emitido automaticamente + reenvio SMTP + aba <strong>Histórico SMTP</strong>.</li>
+              <li><strong>4. Persistência:</strong> recarregar página (<span class="mono">F5</span>) e confirmar dados mantidos.</li>
+              <li><strong>5. Terminal:</strong> rodar <span class="mono">pytest -v</span> e mostrar <strong>85 passed</strong>.</li>
+            </ul>
+          </div>
+          <div class="card accent-indigo">
+            <h3>Links e Identificação da Versão</h3>
+            <ul class="clean">
+              <li><strong>GitHub:</strong> <span class="mono" style="font-size:11.5px;">github.com/Peter213123123/Gestao-De-Evento---Projeto-Victor</span></li>
+              <li><strong>Versão Entregue:</strong> branch <span class="pill">main</span> &bull; tag <span class="pill ok">v2.0.0</span></li>
+              <li><strong>API Pública HTTPS:</strong> <span class="mono" style="font-size:11.5px;">[INSERIR_URL_RENDER_AQUI]</span></li>
+              <li><strong>Swagger Publicado:</strong> <span class="mono" style="font-size:11.5px;">[INSERIR_URL_RENDER_AQUI]/docs</span></li>
+              <li><strong>Documentação:</strong> <span class="mono">README.md</span> + <span class="mono">evidencias_entrega_3.md</span></li>
+            </ul>
+          </div>
+        </div>
+        <div class="card" style="text-align:center; padding: 14px;">
+          <strong style="font-size: 16px; color: #e2e8f0;">Obrigado pela atenção!</strong>
+          <span style="color:#94a3b8; font-size:13.5px; margin-left: 8px;">Ficamos à disposição para perguntas e validação dos endpoints.</span>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Pressione "Exportar PDF" no topo para salvar os slides em PDF</span>
+        <span>Slide 12 / 12</span>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="btn-ui" onclick="prevSlide()">&#8592; Anterior</button>
+    <span id="bottom-label" class="mono" style="color:#cbd5e1;">Slide 1 de 12</span>
+    <button class="btn-ui btn-primary" onclick="nextSlide()">Próximo &#8594;</button>
+  </nav>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    let current = 0;
+
+    function showSlide(index) {
+      current = Math.max(0, Math.min(index, slides.length - 1));
+      slides.forEach((s, i) => s.classList.toggle('active', i === current));
+      const num = current + 1;
+      document.getElementById('slide-counter').textContent = `${num} / ${slides.length}`;
+      document.getElementById('bottom-label').textContent = `Slide ${num} de ${slides.length}`;
+      document.getElementById('progress').style.width = `${(num / slides.length) * 100}%`;
+    }
+
+    function nextSlide() { showSlide(current + 1); }
+    function prevSlide() { showSlide(current - 1); }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        prevSlide();
+      } else if (e.key === 'Home') {
+        showSlide(0);
+      } else if (e.key === 'End') {
+        showSlide(slides.length - 1);
+      }
+    });
+  </script>
+</body>
+</html>
